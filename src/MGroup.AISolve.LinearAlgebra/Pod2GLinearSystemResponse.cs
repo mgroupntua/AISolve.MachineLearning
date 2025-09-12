@@ -54,6 +54,13 @@ namespace MGroup.AISolve.LinearAlgebra
 			IterativeStatistics = new List<IterativeStatistics>();
 		}
 
+		/// <summary>
+		/// <inheritdoc/>
+		/// </summary>
+		/// <param name="parameterValues"><inheritdoc/></param>
+		/// <param name="useAmgPreconditioner"><inheritdoc/></param>
+		/// <returns><inheritdoc/></returns>
+		/// <exception cref="InvalidOperationException">Thrown if this object is not initialized properly.</exception>
 		public override double[] GetModelResponse(double[] parameterValues, bool useAmgPreconditioner)
 		{
 			if (ModelCreator == null)

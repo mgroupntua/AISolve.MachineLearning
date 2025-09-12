@@ -13,8 +13,8 @@ using System.Collections.Generic;
 namespace MGroup.AISolve.MachineLearning
 {
 	/// <summary>
-	/// Implements the <see href="https://arxiv.org/abs/2207.02543">POD2G algorithm</see> for the solution of 
-	/// parameterized linear steady state computational mechanics problems.
+	/// Implements the <see href="https://arxiv.org/abs/2207.02543">POD2G algorithm</see> with a CAE-FFNN surrogate for the 
+	/// solution of parameterized linear steady state computational mechanics problems.
 	/// </summary>
 	public abstract class Pod2GResponse : IModelResponse, IAIResponse
 	{
@@ -28,7 +28,7 @@ namespace MGroup.AISolve.MachineLearning
 		public int PodPrincipalComponents { get; }
 
 		/// <summary>
-		/// The <see cref="CaeFffnSurrogate"/> that will be used by the <see cref="PodAmgPreconditioner"/> of the POD2G algorithn.
+		/// The <see cref="CaeFffnSurrogate"/> that will be used to accelerate the POD-2G algorithm.
 		/// </summary>
 		public CaeFffnSurrogate CaeFffnSurrogate { get; }
 
@@ -78,14 +78,22 @@ namespace MGroup.AISolve.MachineLearning
 		/// <inheritdoc/>
 		double[] IAIResponse.GetModelResponse(double[] parameterValues) => GetModelResponse(parameterValues, true);
 
-		public abstract double[] GetModelResponse(double[] parameterValues, bool isAIEnhanced);
+		/// <summary>
+		/// Obtains the physical model's reponse by solving the linear system using an iterative method.
+		/// </summary>
+		/// <param name="parameterValues">An array with specific values of the physical model's parameters.</param>
+		/// <param name="useAmgPreconditioner">
+		/// If true, the POD-2G preconditioner will be used. If false, a standard preconditioner will be used instead.
+		/// </param>
+		/// <returns>The physical model's reponse.</returns>
+		public abstract double[] GetModelResponse(double[] parameterValues, bool useAmgPreconditioner);
 
 		/// <summary>
 		/// Stores the <paramref name="response"/> of a model having the specific <paramref name="parameterValues"/>.
 		/// This information will be used when <see cref="TrainWithRegisteredModelResponses"/> is called by <see cref="AISolver"/>.
 		/// </summary>
 		/// <param name="parameterValues">A double array containing arbitrary parameters ordered as in <see cref="IModelResponse.GetModelResponse"/>.</param>
-		/// <param name="response">A double array with the raw values of the solution of the linear system constructed by <see cref="InitializeProblem"/>.</param>
+		/// <param name="response">A double array with the raw values of the solution of the linear system.</param>
 		public void RegisterModelResponse(double[] parameterValues, double[] response)
         {
             trainingModelParameters.Add(parameterValues);

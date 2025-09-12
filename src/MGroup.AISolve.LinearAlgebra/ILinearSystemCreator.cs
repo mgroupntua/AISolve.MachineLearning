@@ -1,3 +1,4 @@
+using MGroup.AISolve.Core;
 using MGroup.LinearAlgebra.Matrices;
 using MGroup.LinearAlgebra.Vectors;
 
