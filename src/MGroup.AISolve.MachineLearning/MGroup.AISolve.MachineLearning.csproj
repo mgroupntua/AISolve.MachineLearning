@@ -12,8 +12,8 @@
 
   <ItemGroup>
     <PackageReference Include="MGroup.AISolve.Core" Version="0.1.0-unstable.3" />
-    <PackageReference Include="MGroup.LinearAlgebra" Version="0.1.0-unstable.130" />
-    <PackageReference Include="MGroup.MachineLearning.TensorFlow" Version="0.2.0-unstable.35" />
+    <PackageReference Include="MGroup.LinearAlgebra" Version="0.1.0-unstable.291" />
+    <PackageReference Include="MGroup.MachineLearning.TensorFlow" Version="0.2.0-unstable.60" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="1.1.1" PrivateAssets="All" />
   </ItemGroup>
 

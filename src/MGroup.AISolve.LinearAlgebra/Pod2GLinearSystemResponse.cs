@@ -1,12 +1,14 @@
 using MGroup.AISolve.Core;
-using MGroup.AISolve.MachineLearning;
+using MGroup.AISolve.MachineLearning.Pod2G;
 using MGroup.LinearAlgebra.Iterative;
 using MGroup.LinearAlgebra.Iterative.PreconditionedConjugateGradient;
+using MGroup.LinearAlgebra.Iterative.PreconditionedConjugateGradient.Reorthogonalization;
 using MGroup.LinearAlgebra.Iterative.Preconditioning;
 using MGroup.LinearAlgebra.Iterative.Termination.Iterations;
 using MGroup.LinearAlgebra.Matrices;
 using MGroup.LinearAlgebra.Vectors;
 using MGroup.MachineLearning.TensorFlow;
+
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -69,7 +71,7 @@ namespace MGroup.AISolve.LinearAlgebra
 			}
 
 			var model = ModelCreator.GetModel(parameterValues);
-			var pcgBuilder = new ReorthogonalizedPcg.Builder
+			var pcgBuilder = new ReorthogonalizedPcg.Factory
 			{
 				ResidualTolerance = 1E-6,
 				MaxIterationsProvider = new PercentageMaxIterationsProvider(maxIterationsOverMatrixOrder: 0.2d),
@@ -79,7 +81,8 @@ namespace MGroup.AISolve.LinearAlgebra
 			Vector xComputed = null;
 			if (useAmgPreconditioner)
 			{
-				M = amgPreconditionerFactory.CreatePreconditionerFor(model.Item1);
+				M = pod2gPreconditioner;
+				M.UpdateMatrix(model.Item1, isPatternModified: true);
 				if (useInitialSolutionFromSurrogate) 
 				{
 					double[] prediction = CaeFffnSurrogate.Predict(parameterValues);
@@ -93,7 +96,8 @@ namespace MGroup.AISolve.LinearAlgebra
 			else
 			{
 				count++;
-				M = new JacobiPreconditioner(model.Item1.GetDiagonalAsArray());
+				M = new JacobiPreconditioner();
+				M.UpdateMatrix(model.Item1, isPatternModified: true);
 				xComputed = Vector.CreateZero(model.Item1.NumRows);
 			}
 
@@ -101,8 +105,7 @@ namespace MGroup.AISolve.LinearAlgebra
 			IterativeStatistics stats = new IterativeStatistics() { HasConverged = false };
 			try
 			{
-				stats = pcg.Solve(model.Item1, M, model.Item2, xComputed, useAmgPreconditioner == false && useInitialSolutionFromSurrogate == false, 
-					() => Vector.CreateZero(model.Item2.Length));
+				stats = pcg.Solve(model.Item1, M, model.Item2, xComputed, useAmgPreconditioner == false && useInitialSolutionFromSurrogate == false);
 			}
 			catch (Exception ex) 
 			{

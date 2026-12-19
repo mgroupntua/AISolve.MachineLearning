@@ -85,7 +85,7 @@ namespace MGroup.AISolve.LinearAlgebra
 		public (CsrMatrix, Vector) GetModel(double[] parameterValues)
 		{
 			var factor = parameterValues[0];
-			var m = A.Copy(false);
+			CsrMatrix m = A.CopyAsSameType(false);
 			for (int i = 0; i < m.RawValues.Length; i++) 
 			{
 				m.RawValues[i] *= 1 + factor * (1 + noise * (random.NextDouble() - 0.5d));

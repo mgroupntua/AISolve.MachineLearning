@@ -13,6 +13,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MGroup.AISolve.LinearAlgebr
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MGroup.AISolve.MachineLearning", "src\MGroup.AISolve.MachineLearning\MGroup.AISolve.MachineLearning.csproj", "{A0159F5B-54E6-4A10-8641-0E0493125197}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MGroup.AISolve.MachineLearning.Tests", "tests\MGroup.AISolve.MachineLearning.Tests\MGroup.AISolve.MachineLearning.Tests.csproj", "{9FBB7776-43CE-4498-AD8D-315E023D6902}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -31,6 +33,10 @@ Global
 		{A0159F5B-54E6-4A10-8641-0E0493125197}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A0159F5B-54E6-4A10-8641-0E0493125197}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A0159F5B-54E6-4A10-8641-0E0493125197}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9FBB7776-43CE-4498-AD8D-315E023D6902}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9FBB7776-43CE-4498-AD8D-315E023D6902}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9FBB7776-43CE-4498-AD8D-315E023D6902}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9FBB7776-43CE-4498-AD8D-315E023D6902}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -39,6 +45,7 @@ Global
 		{BAF505E0-1B9F-462A-A77B-092588C9F59E} = {98848670-8BA4-4263-8079-BD72F30DFE82}
 		{15B496DB-5466-42C5-B77E-674A4FB6E3FB} = {32B5BBBA-899D-4861-A893-CF45A9E33430}
 		{A0159F5B-54E6-4A10-8641-0E0493125197} = {32B5BBBA-899D-4861-A893-CF45A9E33430}
+		{9FBB7776-43CE-4498-AD8D-315E023D6902} = {98848670-8BA4-4263-8079-BD72F30DFE82}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {F6227F68-1D3E-439A-8B1A-E56E840A3F11}
