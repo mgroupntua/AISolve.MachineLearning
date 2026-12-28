@@ -4,9 +4,8 @@ namespace MGroup.AISolve.MachineLearning.Tests.Pod2G
 	using System.Collections.Generic;
 	using System.Text;
 
+	using MGroup.AISolve.MachineLearning.Pod2G;
 	using MGroup.AISolve.MachineLearning.Tests.Utilities;
-	using MGroup.LinearAlgebra.AlgebraicMultiGrid;
-	using MGroup.LinearAlgebra.AlgebraicMultiGrid.PodAmg;
 	using MGroup.LinearAlgebra.Iterative.PreconditionedConjugateGradient;
 	using MGroup.LinearAlgebra.Iterative.Stationary.CSR;
 	using MGroup.LinearAlgebra.Iterative.Termination.Convergence;
@@ -29,7 +28,7 @@ namespace MGroup.AISolve.MachineLearning.Tests.Pod2G
 			var numPrincipalComponents = DataSet2.PrincipalComponents.GetLength(1);
 			var numPodAmgCyclesExpected = DataSet2.NumPodAmgCycles;
 
-			var solverBuilder = new PodAmgAlgorithm.Factory();
+			var solverBuilder = new Pod2GAlgorithm.Factory();
 			solverBuilder.MaxIterationsProvider = new FixedMaxIterationsProvider(30000);
 			solverBuilder.ConvergenceTolerance = 1E-5;
 			solverBuilder.ConvergenceCriterion = new SolutionNeverConvergesCriterion();
@@ -66,7 +65,7 @@ namespace MGroup.AISolve.MachineLearning.Tests.Pod2G
 				.AddPreSmoother(new GaussSeidelIterationCsr(forwardDirection: true), 1)
 				.AddPreSmoother(new GaussSeidelIterationCsr(forwardDirection: false), 1)
 				.SetPostSmoothersSameAsPreSmoothers();
-			var preconditioner = new PodAmgPreconditioner(keepOnlyNonZeroPrincipalComponents: true, smoothing, numIterations: 1);
+			var preconditioner = new Pod2GPreconditioner(keepOnlyNonZeroPrincipalComponents: true, smoothing, numIterations: 1);
 			preconditioner.Initialize(samples, numPrincipalComponents);
 			preconditioner.UpdateMatrix(csr, true);
 

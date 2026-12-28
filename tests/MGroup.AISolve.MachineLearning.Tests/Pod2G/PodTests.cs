@@ -4,8 +4,8 @@ namespace MGroup.AISolve.MachineLearning.Tests.Pod2G
 	using System.Collections.Generic;
 	using System.Text;
 
+	using MGroup.AISolve.MachineLearning.Pod2G;
 	using MGroup.AISolve.MachineLearning.Tests.Utilities;
-	using MGroup.LinearAlgebra.AlgebraicMultiGrid.PodAmg;
 	using MGroup.LinearAlgebra.Matrices;
 
 	using Xunit;
