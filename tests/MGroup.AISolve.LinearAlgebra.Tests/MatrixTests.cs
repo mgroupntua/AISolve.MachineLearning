@@ -9,6 +9,9 @@ using Xunit;
 
 namespace MGroup.AISolve.LinearAlgebra.Tests
 {
+	/// <summary>
+	/// Tests for the classes of <see cref="MGroup.AISolve.LinearAlgebra"/>.
+	/// </summary>
     public class MatrixTests
     {
         private const int numAnalysesTotal = 300;
@@ -18,6 +21,9 @@ namespace MGroup.AISolve.LinearAlgebra.Tests
 		private const double mean = 0.1;
 		private const double stdev = 0.1;
 
+		/// <summary>
+		/// Tests the solution of linear systems with the ML enhanced POD-2G method.
+		/// </summary>
 		[Fact]
         public static void OmniColiseumMatrixTest()
         {

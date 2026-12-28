@@ -1,26 +1,24 @@
 using MGroup.AISolve.Core;
-using MGroup.LinearAlgebra.Iterative.AlgebraicMultiGrid;
-using MGroup.LinearAlgebra.Iterative.AlgebraicMultiGrid.PodAmg;
-using MGroup.LinearAlgebra.Iterative.AlgebraicMultiGrid.Smoothing;
-using MGroup.LinearAlgebra.Iterative.GaussSeidel;
+using MGroup.LinearAlgebra.Iterative.Stationary.CSR;
 using MGroup.LinearAlgebra.Matrices;
 using MGroup.LinearAlgebra.Vectors;
 using MGroup.MachineLearning.TensorFlow;
 using MGroup.MachineLearning.Utilities;
+
 using System;
 using System.Collections.Generic;
 
-namespace MGroup.AISolve.MachineLearning
+namespace MGroup.AISolve.MachineLearning.Pod2G
 {
 	/// <summary>
-	/// Implements the <see href="https://arxiv.org/abs/2207.02543">POD2G algorithm</see> for the solution of 
-	/// parameterized linear steady state computational mechanics problems.
+	/// Implements the <see href="https://arxiv.org/abs/2207.02543">POD2G algorithm</see> with a CAE-FFNN surrogate for the 
+	/// solution of parameterized linear steady state computational mechanics problems.
 	/// </summary>
 	public abstract class Pod2GResponse : IModelResponse, IAIResponse
 	{
 		protected IList<double[]> trainingModelParameters = new List<double[]>();
 		protected IList<Vector> trainingSolutionVectors = new List<Vector>();
-		protected PodAmgPreconditioner.Factory amgPreconditionerFactory;
+		protected Pod2GPreconditioner pod2gPreconditioner;
 
 		/// <summary>
 		/// The number of components that the set of raw solutions will be decomposed when POD is applied.
@@ -28,7 +26,7 @@ namespace MGroup.AISolve.MachineLearning
 		public int PodPrincipalComponents { get; }
 
 		/// <summary>
-		/// The <see cref="CaeFffnSurrogate"/> that will be used by the <see cref="PodAmgPreconditioner"/> of the POD2G algorithn.
+		/// The <see cref="CaeFffnSurrogate"/> that will be used to accelerate the POD-2G algorithm.
 		/// </summary>
 		public CaeFffnSurrogate CaeFffnSurrogate { get; }
 
@@ -62,14 +60,13 @@ namespace MGroup.AISolve.MachineLearning
 				Splitter = datasetSplitter,
 			};
 
-			this.PodPrincipalComponents = podPrincipalComponents;
-			this.CaeFffnSurrogate = surrogateBuilder.BuildSurrogate();
-			this.amgPreconditionerFactory = new PodAmgPreconditioner.Factory()
-			{
-				NumIterations = 1,
-				SmootherBuilder = new GaussSeidelSmoother.Builder(new GaussSeidelIterationCsrSerial.Builder(), GaussSeidelSweepDirection.Symmetric, numIterations: 1),
-				KeepOnlyNonZeroPrincipalComponents = true,
-			};
+			PodPrincipalComponents = podPrincipalComponents;
+			CaeFffnSurrogate = surrogateBuilder.BuildSurrogate();
+			var smoothing = new MultigridLevelSmoothing();
+			smoothing.AddPreSmoother(new GaussSeidelIterationCsr(forwardDirection: true), numApplications: 1);
+			smoothing.AddPreSmoother(new GaussSeidelIterationCsr(forwardDirection: false), numApplications: 1); //TODO: Only use 1 symmetric GS
+			smoothing.SetPostSmoothersSameAsPreSmoothers();
+			pod2gPreconditioner = new Pod2GPreconditioner(keepOnlyNonZeroPrincipalComponents: true, smoothing, numIterations: 1);
 		}
 
 		/// <inheritdoc/>
@@ -78,14 +75,22 @@ namespace MGroup.AISolve.MachineLearning
 		/// <inheritdoc/>
 		double[] IAIResponse.GetModelResponse(double[] parameterValues) => GetModelResponse(parameterValues, true);
 
-		public abstract double[] GetModelResponse(double[] parameterValues, bool isAIEnhanced);
+		/// <summary>
+		/// Obtains the physical model's reponse by solving the linear system using an iterative method.
+		/// </summary>
+		/// <param name="parameterValues">An array with specific values of the physical model's parameters.</param>
+		/// <param name="useAmgPreconditioner">
+		/// If true, the POD-2G preconditioner will be used. If false, a standard preconditioner will be used instead.
+		/// </param>
+		/// <returns>The physical model's reponse.</returns>
+		public abstract double[] GetModelResponse(double[] parameterValues, bool useAmgPreconditioner);
 
 		/// <summary>
 		/// Stores the <paramref name="response"/> of a model having the specific <paramref name="parameterValues"/>.
 		/// This information will be used when <see cref="TrainWithRegisteredModelResponses"/> is called by <see cref="AISolver"/>.
 		/// </summary>
 		/// <param name="parameterValues">A double array containing arbitrary parameters ordered as in <see cref="IModelResponse.GetModelResponse"/>.</param>
-		/// <param name="response">A double array with the raw values of the solution of the linear system constructed by <see cref="InitializeProblem"/>.</param>
+		/// <param name="response">A double array with the raw values of the solution of the linear system.</param>
 		public void RegisterModelResponse(double[] parameterValues, double[] response)
         {
             trainingModelParameters.Add(parameterValues);
@@ -99,10 +104,10 @@ namespace MGroup.AISolve.MachineLearning
         public void TrainWithRegisteredModelResponses()
         {
             // Gather all previous solution vectors as columns of a matrix
-            int numSamples = trainingSolutionVectors.Count;
-            int numDofs = trainingSolutionVectors[0].Length;
-            Matrix solutionVectors = Matrix.CreateZero(numDofs, numSamples);
-            for (int j = 0; j < numSamples; ++j)
+            var numSamples = trainingSolutionVectors.Count;
+            var numDofs = trainingSolutionVectors[0].Length;
+            var solutionVectors = Matrix.CreateZero(numDofs, numSamples);
+            for (var j = 0; j < numSamples; ++j)
             {
                 solutionVectors.SetSubcolumn(j, trainingSolutionVectors[j]);
             }
@@ -111,7 +116,7 @@ namespace MGroup.AISolve.MachineLearning
             trainingSolutionVectors.Clear();
 
             // AMG-POD training
-            amgPreconditionerFactory.Initialize(solutionVectors, PodPrincipalComponents);
+            pod2gPreconditioner.Initialize(solutionVectors, PodPrincipalComponents);
 
             // Gather all previous model parameters
             if (trainingModelParameters.Count != numSamples)
@@ -120,23 +125,23 @@ namespace MGroup.AISolve.MachineLearning
                     $"but {numSamples} solution vectors, while using initial preconditioner.");
             }
 
-            int numParameters = trainingModelParameters[0].Length;
+            var numParameters = trainingModelParameters[0].Length;
             var parametersAsArray = new double[numSamples, numParameters];
-            for (int i = 0; i < numSamples; ++i)
+            for (var i = 0; i < numSamples; ++i)
             {
                 if (trainingModelParameters[i].Length != numParameters)
                 {
                     throw new Exception("The model parameter sets do not all have the same size");
                 }
 
-                for (int j = 0; j < numParameters; ++j)
+                for (var j = 0; j < numParameters; ++j)
                 {
                     parametersAsArray[i, j] = trainingModelParameters[i][j];
                 }
             }
 
             // CAE-FFNN training. Dimension 0 must be the number of samples.
-            double[,] solutionsAsArray = solutionVectors.Transpose().CopytoArray2D();
+            var solutionsAsArray = solutionVectors.Transpose().CopyToArray2D();
             CaeFffnSurrogate.TrainAndEvaluate(parametersAsArray, solutionsAsArray, null);
         }
 	}
